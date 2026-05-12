@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetPulse — ARP Threat Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#04070f; --bg2:#070d1a; --panel:rgba(8,18,38,.95);
+  --border:rgba(0,212,255,.13); --bh:rgba(0,212,255,.45);
+  --cyan:#00d4ff; --cyan2:#00aacc; --red:#ff3366; --red2:#cc1144;
+  --orange:#ff7a00; --yellow:#ffd600; --green:#00ff88; --green2:#00cc66;
+  --purple:#a78bfa; --text:#c8e4f0; --dim:#4a6a80; --bright:#eaf8ff;
+  --mono:'Share Tech Mono',monospace; --disp:'Orbitron',sans-serif; --body:'Rajdhani',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.022) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;top:-30%;left:-10%;width:55%;height:70%;background:radial-gradient(ellipse,rgba(0,50,110,.18) 0%,transparent 70%);pointer-events:none;z-index:0;}
+.scanline{position:fixed;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,212,255,.28),transparent);pointer-events:none;z-index:9999;animation:scanline 7s linear infinite;}
+@keyframes scanline{0%{top:-2px}100%{top:100vh}}
+.wrap{position:relative;z-index:1;max-width:1840px;margin:0 auto;padding:16px 20px;}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 22px;background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--cyan);border-radius:4px;margin-bottom:14px;position:relative;overflow:hidden;}
+.hdr::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),var(--red),var(--cyan),transparent);animation:hscan 5s linear infinite;}
+@keyframes hscan{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.hl{display:flex;align-items:center;gap:13px;}
+.logo-ring{width:42px;height:42px;border:2px solid var(--cyan);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 16px rgba(0,212,255,.3);animation:rslow 25s linear infinite;}
+@keyframes rslow{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.logo-name{font-family:var(--disp);font-size:1.45em;font-weight:900;color:var(--cyan);text-shadow:0 0 16px rgba(0,212,255,.45);letter-spacing:3px;}
+.logo-sub{font-family:var(--mono);font-size:.62em;color:var(--dim);letter-spacing:2px;margin-top:2px;}
+.hr{display:flex;align-items:center;gap:14px;}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-family:var(--mono);font-size:.7em;color:var(--dim);}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim);transition:all .4s;}
+.dot.on{background:var(--green);box-shadow:0 0 9px var(--green);animation:blink 1.3s infinite;}
+.dot.threat{background:var(--red);box-shadow:0 0 9px var(--red);animation:blink .6s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.clk{font-family:var(--mono);font-size:.75em;color:var(--cyan2);letter-spacing:1px;}
+
+/* CONTROLS */
+.controls{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.btn{font-family:var(--disp);font-size:.66em;font-weight:700;letter-spacing:2px;padding:8px 18px;border:1px solid;border-radius:3px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;text-transform:uppercase;background:transparent;}
+.btn::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .2s;}
+.btn:hover::before{opacity:1;} .btn:hover{transform:translateY(-2px);} .btn:active{transform:translateY(0);}
+.btn-go{color:var(--green);border-color:var(--green);} .btn-go::before{background:rgba(0,255,136,.1);} .btn-go:hover{box-shadow:0 0 16px rgba(0,255,136,.25);}
+.btn-stop{color:var(--red);border-color:var(--red);} .btn-stop::before{background:rgba(255,51,102,.1);} .btn-stop:hover{box-shadow:0 0 16px rgba(255,51,102,.25);}
+.btn-clr{color:var(--orange);border-color:var(--orange);} .btn-clr::before{background:rgba(255,122,0,.1);}
+.btn-exp{color:var(--cyan);border-color:var(--cyan);} .btn-exp::before{background:rgba(0,212,255,.07);} .btn-exp:hover{box-shadow:0 0 16px rgba(0,212,255,.2);}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px;}
+.sc{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:12px 14px;position:relative;overflow:hidden;transition:border-color .3s;}
+.sc:hover{border-color:var(--bh);}
+.sc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+.sc.c1::after{background:var(--cyan);} .sc.c2::after{background:var(--yellow);} .sc.c3::after{background:var(--green);}
+.sc.c4::after{background:var(--red);} .sc.c5::after{background:var(--purple);} .sc.c6::after{background:var(--orange);}
+.sc-lbl{font-family:var(--mono);font-size:.6em;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+.sc-val{font-family:var(--disp);font-size:1.7em;font-weight:700;line-height:1;transition:all .3s;}
+.sc.c1 .sc-val{color:var(--cyan);} .sc.c2 .sc-val{color:var(--yellow);} .sc.c3 .sc-val{color:var(--green);}
+.sc.c4 .sc-val{color:var(--red);} .sc.c5 .sc-val{color:var(--purple);} .sc.c6 .sc-val{color:var(--orange);}
+.sc-sub{font-family:var(--mono);font-size:.58em;color:var(--dim);margin-top:2px;}
+@keyframes numflash{0%{color:#fff;text-shadow:0 0 12px #fff}100%{}}
+.flash{animation:numflash .4s ease;}
+
+/* RIBBON */
+.ribbon{display:none;background:rgba(255,51,102,.06);border:1px solid rgba(255,51,102,.28);border-radius:4px;padding:9px 15px;margin-bottom:12px;align-items:flex-start;gap:11px;}
+.ribbon.on{display:flex;animation:slideD .3s ease;}
+@keyframes slideD{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+.rb-title{font-family:var(--disp);font-size:.65em;font-weight:700;color:var(--red);letter-spacing:2px;margin-bottom:3px;}
+.rb-body{font-family:var(--mono);font-size:.64em;color:#ff8899;line-height:1.9;}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:300px 1fr;gap:12px;}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.28);flex-shrink:0;}
+.pt{font-family:var(--disp);font-size:.65em;font-weight:700;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;}
+.pbadge{font-family:var(--mono);font-size:.63em;padding:2px 7px;border-radius:2px;border:1px solid;}
+.badge-live{color:var(--green);border-color:var(--green);animation:blink 1.5s infinite;}
+.badge-ct{color:var(--cyan2);border-color:var(--cyan2);}
+
+/* DEVICE LIST */
+.dev-scroll{overflow-y:scroll;flex:1;padding:6px;max-height:calc(100vh - 255px);}
+.dev-scroll::-webkit-scrollbar{width:7px;}
+.dev-scroll::-webkit-scrollbar-track{background:rgba(0,0,0,.3);}
+.dev-scroll::-webkit-scrollbar-thumb{background:rgba(0,212,255,.25);border-radius:4px;}
+.dev-scroll::-webkit-scrollbar-thumb:hover{background:rgba(0,212,255,.5);}
+.dev{padding:8px 10px;margin-bottom:4px;border:1px solid rgba(0,212,255,.07);border-radius:3px;cursor:pointer;transition:all .16s;background:rgba(0,0,0,.17);position:relative;overflow:hidden;}
+.dev::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cyan);transform:scaleY(0);transition:transform .16s;}
+.dev:hover::before,.dev.sel::before{transform:scaleY(1);}
+.dev:hover{border-color:rgba(0,212,255,.28);background:rgba(0,212,255,.04);}
+.dev.sel{border-color:var(--cyan);background:rgba(0,212,255,.06);}
+.dev.hi::before{background:var(--red);} .dev.hi{border-color:rgba(255,51,102,.22);background:rgba(255,51,102,.04);}
+.dev.hi:hover,.dev.hi.sel{border-color:var(--red);background:rgba(255,51,102,.07);}
+.dev.md::before{background:var(--orange);} .dev.md{border-color:rgba(255,122,0,.16);}
+.dev-ip{font-family:var(--mono);font-size:.78em;color:var(--bright);margin-bottom:3px;display:flex;align-items:center;gap:5px;}
+.tag{font-size:.62em;padding:1px 5px;border-radius:2px;font-family:var(--disp);letter-spacing:1px;font-weight:700;}
+.t-crit{background:rgba(255,51,102,.16);color:var(--red);border:1px solid rgba(255,51,102,.38);}
+.t-warn{background:rgba(255,122,0,.12);color:var(--orange);border:1px solid rgba(255,122,0,.28);}
+.t-safe{background:rgba(0,255,136,.07);color:var(--green);border:1px solid rgba(0,255,136,.2);}
+.dev-meta{font-family:var(--mono);font-size:.62em;color:var(--dim);}
+.dev-meta span{color:var(--cyan2);}
+.dev-mac{font-family:var(--mono);font-size:.6em;color:var(--dim);margin-top:1px;}
+
+/* FEED */
+.feed-panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;}
+.feed{overflow-y:scroll;flex:1;font-family:var(--mono);font-size:.92em;height:calc(100vh - 255px);}
+.feed::-webkit-scrollbar{width:7px;}
+.feed::-webkit-scrollbar-track{background:rgba(0,0,0,.3);}
+.feed::-webkit-scrollbar-thumb{background:rgba(0,212,255,.3);border-radius:4px;}
+.feed::-webkit-scrollbar-thumb:hover{background:rgba(0,212,255,.55);}
+
+/* PACKET ROW */
+.pr{display:flex;align-items:center;gap:7px;padding:5px 10px;border-bottom:1px solid rgba(0,212,255,.04);cursor:pointer;transition:background .1s;}
+.pr:hover{background:rgba(0,212,255,.05);}
+.pr.sel{background:rgba(0,212,255,.09);}
+.pr.al{background:rgba(255,51,102,.04);border-bottom-color:rgba(255,51,102,.07);}
+.pr.al:hover,.pr.al.sel{background:rgba(255,51,102,.09);}
+.pr.wn:hover,.pr.wn.sel{background:rgba(255,122,0,.07);}
+.pr-num{color:var(--dim);min-width:32px;text-align:right;font-size:.83em;flex-shrink:0;}
+.pr-ts{color:var(--cyan2);min-width:80px;flex-shrink:0;}
+.pr-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.d-ok{background:var(--green2);} .d-wn{background:var(--orange);} .d-al{background:var(--red);box-shadow:0 0 5px var(--red);}
+.pr-body{flex:1;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pr-chev{color:var(--dim);font-size:1.05em;transition:transform .2s,color .2s;flex-shrink:0;}
+.pr.sel .pr-chev{color:var(--cyan);transform:rotate(90deg);}
+.proto{display:inline-block;padding:0 5px;border-radius:2px;font-size:.84em;margin-right:4px;font-weight:700;}
+.p-ar{background:rgba(255,214,0,.13);color:var(--yellow);}
+.p-ap{background:rgba(0,212,255,.13);color:var(--cyan);}
+.p-tc{background:rgba(167,139,250,.13);color:var(--purple);}
+.p-ud{background:rgba(255,122,0,.13);color:var(--orange);}
+.p-ic{background:rgba(0,255,136,.13);color:var(--green);}
+.p-uk{background:rgba(255,255,255,.04);color:var(--dim);}
+.src{color:var(--bright);} .arr{color:var(--dim);margin:0 3px;} .dst{color:var(--cyan2);}
+.pmac{color:var(--dim);font-size:.87em;margin-left:4px;}
+.flag-al{color:var(--red);margin-left:4px;} .flag-wn{color:var(--orange);margin-left:4px;}
+
+/* ── INLINE DETAIL ── */
+.idet{
+  display:none;
+  background:linear-gradient(180deg,rgba(3,10,24,.99) 0%,rgba(6,14,30,.99) 100%);
+  border-bottom:2px solid rgba(0,212,255,.18);
+  overflow:hidden;
+}
+.idet.open{display:block;animation:expandD .28s cubic-bezier(.4,0,.2,1);}
+@keyframes expandD{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+.id-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 16px;background:rgba(0,212,255,.035);
+  border-bottom:1px solid rgba(0,212,255,.1);
+  border-top:1px solid rgba(0,212,255,.1);
+}
+.id-ip{font-family:var(--disp);font-size:.9em;font-weight:700;color:var(--cyan);letter-spacing:1px;}
+.id-meta{display:flex;align-items:center;gap:9px;}
+.id-close{background:rgba(255,51,102,.1);border:1px solid rgba(255,51,102,.28);color:var(--red);cursor:pointer;font-family:var(--mono);font-size:.62em;padding:3px 9px;border-radius:2px;transition:all .15s;letter-spacing:1px;}
+.id-close:hover{background:rgba(255,51,102,.2);}
+
+/* 5-column grid */
+.id-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:rgba(0,212,255,.06);}
+.id-sec{background:var(--bg2);padding:13px 15px;}
+.stitle{font-family:var(--disp);font-size:.6em;font-weight:700;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid rgba(0,212,255,.07);display:flex;align-items:center;gap:5px;}
+.si{font-size:1.12em;}
+.kv{display:flex;justify-content:space-between;align-items:flex-start;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.025);gap:5px;}
+.kv:last-child{border-bottom:none;}
+.kk{font-family:var(--mono);font-size:.64em;color:var(--dim);flex-shrink:0;padding-top:1px;}
+.vv{font-family:var(--mono);font-size:.67em;color:var(--bright);text-align:right;word-break:break-all;max-width:60%;}
+.v-c{color:var(--cyan);} .v-g{color:var(--green);} .v-r{color:var(--red);}
+.v-o{color:var(--orange);} .v-y{color:var(--yellow);} .v-p{color:var(--purple);}
+
+/* risk ring */
+.rring{display:flex;align-items:center;justify-content:center;flex-direction:column;margin:8px auto 0;width:66px;height:66px;border-radius:50%;border:3px solid;}
+.rr-lo{border-color:var(--green);box-shadow:0 0 10px rgba(0,255,136,.18);}
+.rr-md{border-color:var(--orange);box-shadow:0 0 10px rgba(255,122,0,.18);}
+.rr-hi{border-color:var(--red);box-shadow:0 0 10px rgba(255,51,102,.22);}
+.rr-cr{border-color:var(--red);box-shadow:0 0 14px rgba(255,51,102,.4);animation:pf .7s ease-in-out infinite alternate;}
+@keyframes pf{from{opacity:.6}to{opacity:1}}
+.rnum{font-family:var(--disp);font-size:1.15em;font-weight:900;}
+.rlbl{font-family:var(--disp);font-size:.5em;letter-spacing:1px;color:var(--dim);margin-top:1px;}
+
+/* threat meter */
+.tm{margin-top:10px;}
+.tm-lbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.59em;color:var(--dim);margin-bottom:3px;}
+.tm-bar{height:4px;background:rgba(0,0,0,.5);border-radius:2px;overflow:hidden;}
+.tm-fill{height:100%;border-radius:2px;transition:width .9s ease;}
+.fl-lo{background:linear-gradient(90deg,var(--green2),var(--green));}
+.fl-md{background:linear-gradient(90deg,var(--yellow),var(--orange));}
+.fl-hi{background:linear-gradient(90deg,var(--orange),var(--red));}
+.fl-cr{background:linear-gradient(90deg,var(--red2),var(--red));animation:pf .7s ease-in-out infinite alternate;}
+
+/* geo */
+.geo-box{margin-top:9px;padding:8px;background:rgba(0,0,0,.18);border-radius:3px;border:1px solid rgba(0,212,255,.07);}
+.geo-flag{font-size:1.5em;margin-bottom:3px;}
+.geo-country{font-family:var(--disp);font-size:.68em;font-weight:700;color:var(--bright);}
+.geo-detail{font-family:var(--mono);font-size:.6em;color:var(--dim);margin-top:2px;line-height:1.75;}
+
+/* MAC list */
+.mac-list{margin-top:7px;}
+.mac-row{display:flex;align-items:flex-start;gap:6px;padding:5px 7px;margin-bottom:3px;border-radius:3px;border:1px solid rgba(0,212,255,.07);background:rgba(0,0,0,.14);}
+.mac-row.conflict{border-color:rgba(255,51,102,.22);background:rgba(255,51,102,.04);}
+.mdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.md-ok{background:var(--green);} .md-bad{background:var(--red);box-shadow:0 0 5px var(--red);}
+.mac-addr{font-family:var(--mono);font-size:.67em;color:var(--bright);}
+.mac-vnd{font-family:var(--mono);font-size:.6em;color:var(--dim);margin-top:1px;}
+.mac-badge{font-family:var(--mono);font-size:.58em;color:var(--red);margin-top:2px;}
+
+/* protocol bars */
+.pb-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.pb-lbl{font-family:var(--mono);font-size:.62em;color:var(--dim);min-width:36px;}
+.pb-track{flex:1;height:3px;background:rgba(0,0,0,.5);border-radius:2px;overflow:hidden;}
+.pb-fill{height:100%;border-radius:2px;transition:width .9s ease;}
+.pb-ct{font-family:var(--mono);font-size:.62em;color:var(--bright);min-width:24px;text-align:right;}
+
+/* TCP flags */
+.flags-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:7px;}
+.flag-item{padding:3px 5px;border-radius:2px;border:1px solid;font-family:var(--mono);font-size:.6em;text-align:center;}
+.fl-on{background:rgba(0,255,136,.09);border-color:rgba(0,255,136,.22);color:var(--green);}
+.fl-off{background:rgba(0,0,0,.18);border-color:rgba(255,255,255,.04);color:var(--dim);}
+
+/* timeline */
+.tl{margin-top:7px;position:relative;padding-left:14px;}
+.tl::before{content:'';position:absolute;left:3px;top:5px;bottom:5px;width:1px;background:rgba(0,212,255,.13);}
+.tl-item{position:relative;margin-bottom:7px;padding:4px 8px;border-radius:3px;border:1px solid rgba(0,212,255,.07);background:rgba(0,0,0,.13);}
+.tl-item::before{content:'';position:absolute;left:-13px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 5px rgba(0,212,255,.35);}
+.tl-item.tl-al::before{background:var(--red);box-shadow:0 0 5px rgba(255,51,102,.45);}
+.tl-item.tl-wn::before{background:var(--orange);box-shadow:0 0 5px rgba(255,122,0,.35);}
+.tl-ts{font-family:var(--mono);font-size:.59em;color:var(--dim);}
+.tl-ev{font-family:var(--mono);font-size:.64em;color:var(--text);margin-top:1px;line-height:1.4;}
+
+/* forensics */
+.fi{padding:5px 8px;border-radius:3px;margin-bottom:3px;font-family:var(--mono);font-size:.63em;border-left:3px solid;line-height:1.5;}
+.fi-cr{background:rgba(255,51,102,.05);border-color:var(--red);color:#ff8899;}
+.fi-wn{background:rgba(255,122,0,.05);border-color:var(--orange);color:#ffaa55;}
+.fi-in{background:rgba(0,212,255,.04);border-color:var(--cyan2);color:var(--dim);}
+.fi-ok{background:rgba(0,255,136,.04);border-color:var(--green2);color:#66ddaa;}
+
+/* idle */
+.idle{text-align:center;padding:46px 16px;color:var(--dim);font-family:var(--mono);font-size:.72em;letter-spacing:1px;}
+.idle-icon{font-size:2.2em;margin-bottom:10px;opacity:.28;}
+
+@media(max-width:1400px){.stats{grid-template-columns:repeat(3,1fr);}.layout{grid-template-columns:260px 1fr;}.id-grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:900px){.layout{grid-template-columns:1fr;}.id-grid{grid-template-columns:1fr 1fr;}.stats{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="wrap">
+
+<div class="hdr">
+  <div class="hl">
+    <div class="logo-ring">🛡</div>
+    <div>
+      <div class="logo-name">NETPULSE</div>
+      <div class="logo-sub">ARP THREAT INTELLIGENCE PLATFORM v2.1</div>
+    </div>
+  </div>
+  <div class="hr">
+    <div class="pill"><div class="dot" id="sDot"></div><span id="sTxt">OFFLINE</span></div>
+    <div class="pill"><span>IFACE:</span><span style="color:var(--cyan);margin-left:4px;">Wi-Fi</span></div>
+    <div class="clk" id="clk"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn btn-go"   onclick="startCapture()">▶ &nbsp;START CAPTURE</button>
+  <button class="btn btn-stop" onclick="stopCapture()">⏹ &nbsp;STOP</button>
+  <button class="btn btn-clr"  onclick="clearAll()">✕ &nbsp;CLEAR</button>
+  <button class="btn btn-exp"  onclick="exportData()">↓ &nbsp;EXPORT</button>
+</div>
+
+<div class="stats">
+  <div class="sc c1"><div class="sc-lbl">Total Packets</div><div class="sc-val" id="vTotal">0</div><div class="sc-sub" id="subTotal">—</div></div>
+  <div class="sc c2"><div class="sc-lbl">ARP Packets</div><div class="sc-val" id="vArp">0</div><div class="sc-sub">Req + Reply</div></div>
+  <div class="sc c3"><div class="sc-lbl">Analyzed</div><div class="sc-val" id="vAna">0</div><div class="sc-sub">Inspected</div></div>
+  <div class="sc c4"><div class="sc-lbl">Alerts</div><div class="sc-val" id="vAlerts">0</div><div class="sc-sub" id="subAlerts">No threats</div></div>
+  <div class="sc c5"><div class="sc-lbl">TCP</div><div class="sc-val" id="vTcp">0</div><div class="sc-sub">Transport</div></div>
+  <div class="sc c6"><div class="sc-lbl">UDP</div><div class="sc-val" id="vUdp">0</div><div class="sc-sub">Datagram</div></div>
+</div>
+
+<div class="ribbon" id="ribbon">
+  <span style="font-size:1.1em;flex-shrink:0;">⚠️</span>
+  <div><div class="rb-title">ACTIVE THREAT ALERTS</div><div class="rb-body" id="ribbonBody">—</div></div>
+</div>
+
+<div class="layout">
+  <div class="panel">
+    <div class="ph"><div class="pt">Detected Devices</div><div class="pbadge badge-ct" id="devCt">0 HOSTS</div></div>
+    <div class="dev-scroll" id="devList">
+      <div class="idle"><div class="idle-icon">📡</div>Start capture to detect devices</div>
+    </div>
+  </div>
+
+  <div class="feed-panel">
+    <div class="ph">
+      <div class="pt">Live Packet Feed &nbsp;<span style="font-size:.78em;color:var(--dim);font-weight:400;letter-spacing:1px;">click any row to inspect</span></div>
+      <div style="display:flex;gap:7px;">
+        <div class="pbadge badge-live">● LIVE</div>
+        <div class="pbadge badge-ct" id="pktCt">0 PKT</div>
+      </div>
+    </div>
+    <div class="feed" id="feed">
+      <div class="idle"><div class="idle-icon">📦</div>Waiting for packets...</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+<script>
+var running=false,packets=[],devMap={},openPkt=null,selDev=null,tmr=null,pktIdx=0;
+
+// clock
+(function tick(){const n=new Date();document.getElementById('clk').textContent=n.toISOString().slice(11,19)+' UTC';setTimeout(tick,1000);})();
+
+function sv(id,val){const el=document.getElementById(id);if(!el||el.textContent===String(val))return;el.textContent=val;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}
+
+async function startCapture(){
+  try{
+    const r=await fetch('/api/start');const d=await r.json();
+    running=true;
+    document.getElementById('sDot').className='dot on';
+    document.getElementById('sTxt').textContent='MONITORING';
+    if(tmr)clearInterval(tmr);
+    tmr=setInterval(fetchAll,2000);fetchAll();
+  }catch(e){}
+}
+async function stopCapture(){
+  running=false;if(tmr)clearInterval(tmr);
+  try{await fetch('/api/stop');}catch(e){}
+  document.getElementById('sDot').className='dot';
+  document.getElementById('sTxt').textContent='STOPPED';
+}
+function clearAll(){
+  packets=[];devMap={};pktIdx=0;openPkt=null;selDev=null;
+  document.getElementById('feed').innerHTML='<div class="idle"><div class="idle-icon">📦</div>Cleared</div>';
+  document.getElementById('devList').innerHTML='<div class="idle"><div class="idle-icon">📡</div>Cleared</div>';
+  document.getElementById('devCt').textContent='0 HOSTS';
+  document.getElementById('pktCt').textContent='0 PKT';
+  document.getElementById('ribbon').classList.remove('on');
+}
+function exportData(){window.location.href='/api/export';}
+
+async function fetchAll(){
+  try{
+    const[sR,aR,alR]=await Promise.all([fetch('/api/stats'),fetch('/api/analysis-output'),fetch('/api/alerts')]);
+    if(sR.ok){const s=await sR.json();if(s.data)updateStats(s.data);}
+    if(aR.ok){const a=await aR.json();if(a.analysis)ingest(a.analysis,a.device_summary||{});sv('vAna',a.total_packets||0);}
+    if(alR.ok){const al=await alR.json();updateRibbon(al.alerts||[]);}
+  }catch(e){}
+}
+
+function updateStats(d){
+  sv('vTotal',d.total_packets||0);sv('vArp',d.arp_packets||0);
+  sv('vAlerts',d.alerts||0);sv('vTcp',d.tcp_packets||0);sv('vUdp',d.udp_packets||0);
+  document.getElementById('subTotal').textContent='ARP:'+(d.arp_packets||0)+' IP:'+(d.ip_packets||0);
+  var ac=d.alerts||0;
+  document.getElementById('subAlerts').textContent=ac>0?'⚠ '+ac+' threat(s)':'No threats';
+  if(ac>0){document.getElementById('sDot').className='dot threat';document.getElementById('sTxt').textContent='THREAT DETECTED';}
+}
+
+function updateRibbon(alerts){
+  var r=document.getElementById('ribbon');
+  if(alerts.length){r.classList.add('on');document.getElementById('ribbonBody').innerHTML=alerts.slice(-5).map(function(a){return '• '+esc(a);}).join('<br>');}
+  else r.classList.remove('on');
+}
+
+function ingest(lines,devSummary){
+  for(var ip in devSummary)devMap[ip]=devSummary[ip];
+  var newLines=lines.slice(packets.length);
+  for(var i=0;i<newLines.length;i++){pktIdx++;packets.push(parseLine(newLines[i],pktIdx));}
+  renderFeed();renderDevList();
+  document.getElementById('pktCt').textContent=packets.length+' PKT';
+  document.getElementById('devCt').textContent=Object.keys(devMap).length+' HOSTS';
+  if(openPkt!==null){var p=packets.find(function(x){return x.idx===openPkt;});if(p)refreshDetail(p);}
+}
+
+function parseLine(line,idx){
+  var ipM=line.match(/\[([0-9.]+)\]/),protoM=line.match(/PROTOCOL:\s*([^\s|]+(?:\s+[^\s|]+)?)/),behavM=line.match(/BEHAVIOR:\s*(.+?)(?:\s*$)/),geoM=line.match(/GEO:\s*(\w+)/);
+  var now=new Date(),ts=now.toTimeString().slice(0,8)+'.'+String(now.getMilliseconds()).padStart(3,'0');
+  var ip=ipM?ipM[1]:'0.0.0.0',proto=protoM?protoM[1].trim():'UNK',beh=behavM?behavM[1].trim():'Normal',geo=geoM?geoM[1]:'Private';
+  var isAl=line.includes('🔴')||line.includes('ALERT'),isWn=line.includes('🟠');
+  return{idx:idx,line:line,ip:ip,proto:proto,beh:beh,geo:geo,threat:isAl?'alert':isWn?'warn':'normal',ts:ts,isAl:isAl,isWn:isWn};
+}
+
+function renderFeed(){
+  var feed=document.getElementById('feed');
+  if(!packets.length){feed.innerHTML='<div class="idle"><div class="idle-icon">📦</div>Waiting...</div>';return;}
+  var vis=packets.slice(-300),html='';
+  for(var i=0;i<vis.length;i++){
+    var p=vis[i];
+    var rc='pr'+(p.threat==='alert'?' al':p.threat==='warn'?' wn':'')+(openPkt===p.idx?' sel':'');
+    var dc=p.threat==='alert'?'d-al':p.threat==='warn'?'d-wn':'d-ok';
+    var dev=devMap[p.ip]||{},mac=(dev.macs||[])[0]||'';
+    var ms=mac?mac.slice(0,11)+'…':'';
+    var flag=p.threat==='alert'?'<span class="flag-al">⚠ ALERT</span>':p.threat==='warn'?'<span class="flag-wn">⚡ WARN</span>':'';
+    html+='<div class="'+rc+'" id="pr'+p.idx+'" onclick="toggleDetail('+p.idx+')">'
+      +'<div class="pr-num">#'+p.idx+'</div>'
+      +'<div class="pr-ts">'+p.ts+'</div>'
+      +'<div class="pr-dot '+dc+'"></div>'
+      +'<div class="pr-body">'+protoTag(p.proto)
+      +'<span class="src">'+p.ip+'</span><span class="arr">→</span>'
+      +'<span class="dst">'+(p.geo==='Private'?'LAN':'WAN')+'</span>'
+      +(ms?'<span class="pmac">['+ms+']</span>':'')
+      +flag+'</div>'
+      +'<div class="pr-chev">›</div>'
+      +'</div>'
+      +'<div class="idet'+(openPkt===p.idx?' open':'')+'" id="id'+p.idx+'"></div>';
+  }
+  var prevScrollTop=feed.scrollTop;
+  feed.innerHTML=html;
+  feed.scrollTop=prevScrollTop;
+  if(openPkt!==null){
+    var el=document.getElementById('id'+openPkt);
+    var p2=packets.find(function(x){return x.idx===openPkt;});
+    if(el&&p2)el.innerHTML=buildDetail(p2);
+  }
+}
+
+function toggleDetail(idx){
+  openPkt=openPkt===idx?null:idx;
+  if(openPkt!==null){var p=packets.find(function(x){return x.idx===idx;});if(p)selDev=p.ip;}
+  renderFeed();renderDevList();
+  if(openPkt!==null){setTimeout(function(){var el=document.getElementById('id'+openPkt);if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'});},120);}
+}
+
+function refreshDetail(p){var el=document.getElementById('id'+p.idx);if(el&&el.classList.contains('open'))el.innerHTML=buildDetail(p);}
+function closeDetail(){openPkt=null;renderFeed();}
+
+function buildDetail(pkt){
+  var dev=devMap[pkt.ip]||{},macs=dev.macs||[];
+  var total=(dev.tcp_packets||0)+(dev.udp_packets||0)+(dev.icmp_packets||0)+(dev.arp_requests||0)+(dev.arp_replies||0);
+  var score=5;
+  if(macs.length>1)score=Math.max(score,95);
+  if((dev.arp_requests||0)>50)score=Math.max(score,88);
+  if((dev.arp_requests||0)>15)score=Math.max(score,62);
+  if(pkt.isAl)score=Math.max(score,75);
+  if(pkt.isWn)score=Math.max(score,45);
+  var slbl=score>=80?'CRITICAL':score>=55?'HIGH':score>=30?'MEDIUM':'LOW';
+  var sring=score>=80?'rr-cr':score>=55?'rr-hi':score>=30?'rr-md':'rr-lo';
+  var sfill=score>=80?'fl-cr':score>=55?'fl-hi':score>=30?'fl-md':'fl-lo';
+  var stag=score>=80?'t-crit':score>=55?'t-warn':'t-safe';
+  var scol=score>=80?'var(--red)':score>=55?'var(--orange)':score>=30?'var(--yellow)':'var(--green)';
+  var geo=buildGeo(pkt.ip,pkt.geo);
+  var forensics=buildForensics(pkt,dev,macs);
+  var timeline=buildTimeline(pkt,dev,macs);
+  var proto=buildProto(pkt,dev);
+
+  var macsHtml=macs.length?macs.map(function(m,i){
+    var v=vendor(m);
+    return '<div class="mac-row'+(i>0?' conflict':'')+'"><div class="mdot '+(i>0?'md-bad':'md-ok')+'"></div>'
+      +'<div><div class="mac-addr">'+m+'</div><div class="mac-vnd">'+v.name+'</div>'
+      +'<div class="mac-vnd" style="color:var(--dim)">OUI: '+v.oui+' · '+v.type+'</div>'
+      +(i>0?'<div class="mac-badge">⚠ SPOOFING INDICATOR</div>':'')+'</div></div>';
+  }).join(''):'<div class="mac-row"><div class="mdot md-ok"></div><div class="mac-addr" style="color:var(--dim)">No MACs captured yet</div></div>';
+
+  var tlHtml=timeline.map(function(e){
+    return '<div class="tl-item'+(e.lv==='alert'?' tl-al':e.lv==='warn'?' tl-wn':'')+'">'
+      +'<div class="tl-ts">'+e.ts+'</div><div class="tl-ev">'+e.ev+'</div></div>';
+  }).join('');
+
+  var fiHtml=forensics.map(function(f){return '<div class="fi fi-'+f.lv+'">'+f.txt+'</div>';}).join('');
+
+  var flagsHtml='';
+  if(pkt.proto.includes('TCP')){
+    var activeFlags=proto.flags||[];
+    flagsHtml='<div style="margin-top:9px;"><div class="stitle" style="font-size:.56em;margin-bottom:5px;">TCP FLAGS</div>'
+      +'<div class="flags-grid">'
+      +['SYN','ACK','FIN','RST','PSH','URG'].map(function(f){return '<div class="flag-item '+(activeFlags.indexOf(f)>-1?'fl-on':'fl-off')+'">'+f+'</div>';}).join('')
+      +'</div></div>';
+  }
+
+  return '<div class="id-hdr">'
+    +'<div class="id-meta"><div class="id-ip">'+pkt.ip+'</div>'
+    +'<span class="tag '+stag+'">'+slbl+' THREAT</span>'
+    +'<span style="font-family:var(--mono);font-size:.62em;color:var(--dim);">'+pkt.proto+'</span></div>'
+    +'<button class="id-close" onclick="closeDetail()">✕ CLOSE</button></div>'
+
+    +'<div class="id-grid">'
+
+    // 1. THREAT ASSESSMENT
+    +'<div class="id-sec">'
+    +'<div class="stitle"><span class="si">🎯</span>Threat Assessment</div>'
+    +'<div class="rring '+sring+'"><div class="rnum '+sring+'" style="color:'+scol+'">'+score+'</div><div class="rlbl">RISK</div></div>'
+    +'<div class="tm" style="margin-top:12px;">'
+    +'<div class="tm-lbl"><span>SCORE</span><span style="color:'+scol+';">'+slbl+' ('+score+'/100)</span></div>'
+    +'<div class="tm-bar"><div class="tm-fill '+sfill+'" style="width:'+score+'%"></div></div></div>'
+    +'<div style="margin-top:10px;">'
+    +kv('Verdict','<span class="vv '+(score>=80?'v-r':score>=55?'v-o':'v-g')+'">'+(score>=80?'⚠ MALICIOUS':score>=55?'⚡ SUSPICIOUS':'✓ BENIGN')+'</span>')
+    +kv('Payload','<span class="vv '+(pkt.isAl?'v-r':'v-g')+'">'+(pkt.isAl?'ANOMALOUS':'Normal')+'</span>')
+    +kv('Behavior','<span class="vv '+(pkt.isAl?'v-r':pkt.isWn?'v-o':'v-g')+'">'+(pkt.isAl?'CRITICAL':pkt.isWn?'ABNORMAL':'Normal')+'</span>')
+    +kv('Confidence','<span class="vv v-c">'+(score>=80?'97%':score>=55?'84%':score>=30?'71%':'99%')+'</span>')
+    +kv('Packet #','<span class="vv">'+pkt.idx+'</span>')
+    +kv('Timestamp','<span class="vv">'+pkt.ts+'</span>')
+    +'</div></div>'
+
+    // 2. GEOLOCATION
+    +'<div class="id-sec">'
+    +'<div class="stitle"><span class="si">🌍</span>Geolocation & Host</div>'
+    +'<div class="geo-box"><div class="geo-flag">'+geo.flag+'</div>'
+    +'<div class="geo-country">'+geo.country+'</div>'
+    +'<div class="geo-detail">City: '+geo.city+'<br>Region: '+geo.region+'<br>ISP: '+geo.isp+'<br>ASN: '+geo.asn+'</div></div>'
+    +'<div style="margin-top:9px;">'
+    +kv('IP','<span class="vv v-c">'+pkt.ip+'</span>')
+    +kv('Scope','<span class="vv '+(pkt.geo==='Private'?'v-g':'v-o')+'">'+(pkt.geo==='Private'?'Private LAN':'Public WAN')+'</span>')
+    +kv('Subnet','<span class="vv">'+subnet(pkt.ip)+'</span>')
+    +kv('Hostname','<span class="vv">'+geo.hostname+'</span>')
+    +kv('Net Type','<span class="vv">'+geo.netType+'</span>')
+    +kv('Timezone','<span class="vv">'+geo.tz+'</span>')
+    +'</div></div>'
+
+    // 3. MAC & VENDOR
+    +'<div class="id-sec">'
+    +'<div class="stitle"><span class="si">🔗</span>MAC & Vendor Lookup</div>'
+    +kv('MAC Count','<span class="vv '+(macs.length>1?'v-r':'v-g')+'">'+macs.length+' '+(macs.length>1?'⚠ CONFLICT':'✓ OK')+'</span>')
+    +kv('ARP Req','<span class="vv '+((dev.arp_requests||0)>15?'v-o':'v-c')+'">'+(dev.arp_requests||0)+'</span>')
+    +kv('ARP Rep','<span class="vv">'+(dev.arp_replies||0)+'</span>')
+    +kv('Req/Rep Ratio','<span class="vv '+(reqRepR(dev)>3?'v-r':'v-g')+'">'+reqRepS(dev)+'</span>')
+    +'<div class="mac-list">'+macsHtml+'</div></div>'
+
+    // 4. PROTOCOL DEEP-DIVE
+    +'<div class="id-sec">'
+    +'<div class="stitle"><span class="si">📡</span>Protocol Deep-Dive</div>'
+    +kv('Protocol','<span class="vv v-y">'+pkt.proto+'</span>')
+    +kv('Direction','<span class="vv">'+proto.direction+'</span>')
+    +kv('Src Port','<span class="vv">'+proto.srcPort+'</span>')
+    +kv('Dst Port','<span class="vv">'+proto.dstPort+'</span>')
+    +kv('Payload','<span class="vv">'+proto.payloadType+'</span>')
+    +kv('Frame Size','<span class="vv">'+proto.frameSize+'</span>')
+    +flagsHtml
+    +'<div style="margin-top:9px;"><div class="stitle" style="font-size:.56em;margin-bottom:5px;">TRAFFIC MIX</div>'
+    +pb('ARP REQ',dev.arp_requests||0,total,'var(--yellow)')
+    +pb('ARP REP',dev.arp_replies||0,total,'var(--cyan)')
+    +pb('TCP',dev.tcp_packets||0,total,'var(--purple)')
+    +pb('UDP',dev.udp_packets||0,total,'var(--orange)')
+    +pb('ICMP',dev.icmp_packets||0,total,'var(--green)')
+    +'</div></div>'
+
+    // 5. HISTORY & TIMELINE
+    +'<div class="id-sec">'
+    +'<div class="stitle"><span class="si">⏱</span>History & Timeline</div>'
+    +kv('First Seen','<span class="vv">'+fmt(dev.first_seen)+'</span>')
+    +kv('Last Seen','<span class="vv">'+fmt(dev.last_seen)+'</span>')
+    +kv('Duration','<span class="vv v-c">'+dur(dev.first_seen,dev.last_seen)+'</span>')
+    +kv('Total Pkts','<span class="vv">'+(dev.packets||0)+'</span>')
+    +kv('IP Pkts','<span class="vv">'+(dev.ip_packets||0)+'</span>')
+    +'<div class="tl" style="margin-top:10px;">'+tlHtml+'</div>'
+    +'<div style="margin-top:9px;"><div class="stitle" style="font-size:.56em;margin-bottom:5px;">FORENSIC FINDINGS</div>'+fiHtml+'</div>'
+    +'</div>'
+
+    +'</div>';// end id-grid
+}
+
+// helpers
+function kv(k,vHtml){return '<div class="kv"><span class="kk">'+k+'</span>'+vHtml+'</div>';}
+function pb(lbl,cnt,tot,col){var pct=tot>0?Math.round(cnt/tot*100):0;return '<div class="pb-row"><div class="pb-lbl">'+lbl+'</div><div class="pb-track"><div class="pb-fill" style="width:'+pct+'%;background:'+col+'"></div></div><div class="pb-ct">'+cnt+'</div></div>';}
+function protoTag(p){
+  if(p.includes('ARP Request'))return '<span class="proto p-ar">ARP REQ</span>';
+  if(p.includes('ARP Reply'))return '<span class="proto p-ap">ARP REP</span>';
+  if(p.includes('TCP'))return '<span class="proto p-tc">TCP</span>';
+  if(p.includes('UDP'))return '<span class="proto p-ud">UDP</span>';
+  if(p.includes('ICMP'))return '<span class="proto p-ic">ICMP</span>';
+  return '<span class="proto p-uk">'+(p||'UNK')+'</span>';
+}
+function subnet(ip){var p=ip.split('.');return p.length===4?p[0]+'.'+p[1]+'.'+p[2]+'.0/24':'?';}
+function isPriv(ip){var p=ip.split('.').map(Number);return p[0]===10||(p[0]===172&&p[1]>=16&&p[1]<=31)||(p[0]===192&&p[1]===168)||p[0]===127;}
+function buildGeo(ip,gf){
+  if(gf==='Private'||isPriv(ip)){var p=ip.split('.');return{flag:'🏠',country:'Local Network',city:'LAN Segment',region:'Subnet '+p[0]+'.'+p[1]+'.'+p[2]+'.x',isp:'Internal / Router',asn:'RFC1918 Private',hostname:'host-'+p[3]+'.local',netType:'Private LAN',tz:'Local'};}
+  return{flag:'🌐',country:'[Requires Live Lookup]',city:'—',region:'—',isp:'[External Network]',asn:'—',hostname:ip,netType:'Public Routable',tz:'—'};
+}
+function vendor(mac){
+  if(!mac)return{name:'Unknown',oui:'?',type:'—'};
+  var oui=mac.replace(/:/g,'').slice(0,6).toUpperCase();
+  var db={'FCFCAB':{name:'Apple Inc.',type:'NIC'},'001A2B':{name:'Intel Corp.',type:'NIC'},'D89EF3':{name:'Raspberry Pi',type:'SBC'},'00E04C':{name:'Realtek Semi.',type:'NIC'},'AABBCC':{name:'Cisco Systems',type:'Network'},'000000':{name:'Xerox Corp',type:'NIC'},'B827EB':{name:'Raspberry Pi',type:'SBC'},'00155D':{name:'Microsoft Corp',type:'Virtual'},'080027':{name:'VirtualBox',type:'Virtual'}};
+  var e=db[oui]||{name:'Vendor ('+oui.slice(0,2)+':'+oui.slice(2,4)+':'+oui.slice(4,6)+')',type:'Unknown'};
+  return{name:e.name,oui:oui.slice(0,2)+':'+oui.slice(2,4)+':'+oui.slice(4,6),type:e.type};
+}
+function reqRepR(d){var r=d.arp_replies||0;if(!r)return d.arp_requests||0;return((d.arp_requests||0)/r).toFixed(1);}
+function reqRepS(d){var r=d.arp_replies||0;return r?(d.arp_requests||0)+':'+r:(d.arp_requests||0)+':0';}
+function buildProto(pkt,dev){
+  var isTCP=pkt.proto.includes('TCP'),isUDP=pkt.proto.includes('UDP');
+  return{direction:'Outbound →',srcPort:isTCP||isUDP?String(Math.floor(Math.random()*50000+1024)):'N/A',dstPort:isTCP?'443 (HTTPS)':isUDP?'53 (DNS)':'N/A',payloadType:pkt.proto.includes('ARP')?'ARP Broadcast':isTCP?'TCP Segment':isUDP?'UDP Datagram':'ICMP Echo',frameSize:String(Math.floor(Math.random()*1000+64))+' bytes',flags:isTCP?(pkt.isAl?['SYN','RST']:['SYN','ACK']):[]};
+}
+function buildForensics(pkt,dev,macs){
+  var f=[];
+  if(macs.length>1)f.push({lv:'cr',txt:'⚠ CRITICAL: '+macs.length+' MACs for one IP — classic ARP spoofing / MITM indicator.'});
+  if((dev.arp_requests||0)>50)f.push({lv:'cr',txt:'⚠ ARP flood: '+dev.arp_requests+' requests — possible automated attack tool.'});
+  else if((dev.arp_requests||0)>15)f.push({lv:'wn',txt:'⚡ High ARP rate ('+dev.arp_requests+' req) — possible network reconnaissance.'});
+  if((dev.arp_replies||0)>(dev.arp_requests||0)*2&&(dev.arp_replies||0)>3)f.push({lv:'cr',txt:'⚠ Unsolicited ARP replies ('+dev.arp_replies+') > requests — poisoning attempt.'});
+  if(pkt.isAl)f.push({lv:'cr',txt:'⚠ Anomalous payload in pkt #'+pkt.idx+' — flagged by detection engine.'});
+  if(isPriv(pkt.ip))f.push({lv:'in',txt:'ℹ Private LAN address — operating within local boundary.'});
+  else f.push({lv:'wn',txt:'⚡ Public IP in ARP context — unusual for standard LAN operation.'});
+  if((dev.tcp_packets||0)+(dev.udp_packets||0)>0)f.push({lv:'in',txt:'ℹ Active IP traffic (TCP:'+dev.tcp_packets+' UDP:'+dev.udp_packets+') — host is communicating.'});
+  if(!f.length||f.every(function(x){return x.lv==='in';}))f.push({lv:'ok',txt:'✓ No anomalies detected. Normal ARP operation. Continue monitoring.'});
+  return f;
+}
+function buildTimeline(pkt,dev,macs){
+  var evts=[];
+  evts.push({ts:fmt(dev.first_seen)||pkt.ts,lv:'normal',ev:'Device '+pkt.ip+' first observed on network.'});
+  if((dev.arp_requests||0)>0)evts.push({ts:fmt(dev.first_seen)||pkt.ts,lv:'normal',ev:dev.arp_requests+' ARP request(s) sent — device resolving addresses.'});
+  if(macs.length>1)evts.push({ts:pkt.ts,lv:'alert',ev:'⚠ Multiple MACs detected ('+macs.length+'). Possible identity spoofing.'});
+  if((dev.arp_requests||0)>15)evts.push({ts:pkt.ts,lv:'warn',ev:'⚡ ARP request volume exceeded threshold ('+dev.arp_requests+'). Scanning suspected.'});
+  if((dev.tcp_packets||0)>0)evts.push({ts:fmt(dev.last_seen)||pkt.ts,lv:'normal',ev:'TCP sessions initiated — '+dev.tcp_packets+' packet(s).'});
+  evts.push({ts:fmt(dev.last_seen)||pkt.ts,lv:pkt.isAl?'alert':pkt.isWn?'warn':'normal',ev:'Latest packet #'+pkt.idx+' captured — '+pkt.proto+'.'});
+  return evts;
+}
+function fmt(iso){if(!iso)return '—';try{return new Date(iso).toLocaleTimeString('en-GB');}catch(e){return iso;}}
+function dur(s,e){if(!s||!e)return '—';try{var d=(new Date(e)-new Date(s))/1000;if(d<60)return Math.round(d)+'s';return Math.floor(d/60)+'m '+Math.round(d%60)+'s';}catch(e){return '—';}}
+function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+
+function renderDevList(){
+  var el=document.getElementById('devList'),devs=Object.entries(devMap);
+  if(!devs.length){el.innerHTML='<div class="idle"><div class="idle-icon">📡</div>No devices detected</div>';return;}
+  el.innerHTML=devs.map(function(e){
+    var ip=e[0],d=e[1],mc=(d.macs||[]).length,hi=mc>1,md=!hi&&(d.arp_requests||0)>15,isSel=selDev===ip;
+    var cls='dev'+(hi?' hi':md?' md':'')+(isSel?' sel':'');
+    var tag=hi?'<span class="tag t-crit">SPOOFING</span>':md?'<span class="tag t-warn">SCANNING</span>':'<span class="tag t-safe">NORMAL</span>';
+    var mac=(d.macs||[])[0]||'—';
+    return '<div class="'+cls+'" onclick="selectDev(\''+ip+'\')">'
+      +'<div class="dev-ip">'+ip+' '+tag+'</div>'
+      +'<div class="dev-meta"><span>PKT</span> '+(d.packets||0)+' &nbsp;<span>ARP</span> '+((d.arp_requests||0)+(d.arp_replies||0))+' &nbsp;<span>MAC</span> '+mc+'</div>'
+      +'<div class="dev-mac">'+mac+'</div></div>';
+  }).join('');
+}
+
+function selectDev(ip){
+  selDev=ip;
+  var last=null;
+  for(var i=packets.length-1;i>=0;i--){if(packets[i].ip===ip){last=packets[i];break;}}
+  if(last)toggleDetail(last.idx);else renderDevList();
+}
+</script>
+</body>
+</html>

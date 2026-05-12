@@ -1,0 +1,56 @@
+{
+  "timestamp": "2026-04-30T07:15:43.127359",
+  "total_packets": 20,
+  "analysis": [
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.63] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Request | \u2705 BEHAVIOR: Normal",
+    "[172.30.15.233] \u2705 PAYLOAD: Normal | \ud83c\udf0d GEO: Private | \ud83d\udce1 PROTOCOL: ARP Reply | \u2705 BEHAVIOR: Normal"
+  ],
+  "device_summary": {
+    "172.30.15.63": {
+      "packets": 10,
+      "macs": [
+        "de:1f:4a:f3:da:0b"
+      ],
+      "arp_requests": 10,
+      "arp_replies": 0,
+      "tcp_packets": 0,
+      "udp_packets": 0,
+      "icmp_packets": 0,
+      "ip_packets": 0,
+      "first_seen": "2026-04-30T07:09:56.489734",
+      "last_seen": "2026-04-30T07:15:43.120407"
+    },
+    "172.30.15.233": {
+      "packets": 10,
+      "macs": [
+        "ac:45:ef:91:64:14"
+      ],
+      "arp_requests": 0,
+      "arp_replies": 10,
+      "tcp_packets": 0,
+      "udp_packets": 0,
+      "icmp_packets": 0,
+      "ip_packets": 0,
+      "first_seen": "2026-04-30T07:09:56.491735",
+      "last_seen": "2026-04-30T07:15:43.123925"
+    }
+  }
+}
